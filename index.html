@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Painel Administrativo do Sorteio — TechComp</title>
 <meta name="robots" content="noindex,nofollow,noarchive">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231C1C4F%22/%3E%3Cpath d=%22M18 18h10v28H18zm18 0h10v28H36z%22 fill=%22white%22/%3E%3Cpath d=%22M27 24h10v16H27z%22 fill=%22%2361BD53%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -113,6 +114,115 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(97,
   .pointer{border-left-width:17px;border-right-width:17px;border-top-width:36px}
   .winner-card{padding:30px 20px}
 }
+
+/* ===== Ajustes de legibilidade e responsividade ===== */
+body{font-size:16px}
+.hub{flex-direction:column;gap:2px}
+.stage-note{font-size:16px;line-height:1.55}
+.eyebrow{font-size:13px}
+.card-title{font-size:13px}
+label{font-size:15px}
+input,select{font-size:16px;padding:14px 14px}
+.btn{font-size:14px;padding:15px 14px}
+.btn.danger{font-size:16px;padding:18px}
+.status-line{font-size:15px;padding:12px 0}
+.mode-box p{font-size:13px;line-height:1.45}
+.notice{font-size:13px;line-height:1.55}
+.preview-note{font-size:13px;line-height:1.5}
+.error{font-size:13px}
+.winner-label{font-size:13px}
+.winner-company{font-size:22px}
+.winner-meta{font-size:14px}
+
+@media(max-width:700px){
+  html,body{overflow-x:hidden}
+  body{padding:10px}
+  .shell{width:100%}
+  .topbar{
+    flex-direction:column;
+    align-items:flex-start;
+    gap:10px;
+    margin-bottom:12px
+  }
+  .brand{min-width:0;width:100%}
+  .brand img{width:min(230px,70vw)}
+  .admin-tag{font-size:11px;padding:8px 11px}
+  .layout{display:flex;flex-direction:column;gap:12px}
+  .stage{
+    width:100%;
+    min-height:auto;
+    padding:20px 14px 16px;
+    border-radius:18px
+  }
+  .stage-header{display:block;margin-bottom:10px}
+  .eyebrow{font-size:13px}
+  h1{
+    font-size:clamp(32px,10vw,42px);
+    line-height:1.04;
+    margin-top:8px
+  }
+  .stage-note{
+    font-size:16px;
+    line-height:1.5;
+    text-align:left;
+    margin-top:12px;
+    max-width:none
+  }
+  .wheel-wrap{
+    width:min(94vw,540px);
+    max-width:100%;
+    margin:14px auto 2px
+  }
+  .pointer{
+    top:-1px;
+    border-left-width:18px;
+    border-right-width:18px;
+    border-top-width:38px
+  }
+  .hub{
+    width:104px;
+    height:104px;
+    border-width:6px;
+    font-size:13px
+  }
+  .hub span{font-size:10px}
+  .side{
+    width:100%;
+    display:flex;
+    position:static;
+    flex-direction:column;
+    gap:12px
+  }
+  .card{
+    width:100%;
+    padding:18px 16px;
+    border-radius:16px
+  }
+  .card-title{font-size:13px;margin-bottom:16px}
+  label{font-size:15px}
+  input{font-size:16px;min-height:50px}
+  .btn{font-size:14px;min-height:50px}
+  .btn.danger{font-size:16px;min-height:56px}
+  .status-line{font-size:15px}
+  .mode-box{padding:14px}
+  .mode-box b{font-size:15px!important}
+  .mode-box p{font-size:13px}
+  .notice{font-size:13px}
+  .winner-card{padding:30px 18px;border-radius:22px}
+  .winner-name{font-size:clamp(38px,12vw,58px)}
+  .winner-company{font-size:20px}
+}
+
+@media(max-width:390px){
+  body{padding:8px}
+  .stage{padding:18px 12px 14px}
+  h1{font-size:32px}
+  .stage-note{font-size:15px}
+  .wheel-wrap{width:92vw}
+  .hub{width:92px;height:92px;font-size:12px}
+  .card{padding:16px 14px}
+}
+
 </style>
 </head>
 <body>
@@ -174,6 +284,9 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(97,
         <div class="notice" id="spinNotice">Conecte os participantes antes de iniciar.</div>
         <div class="notice" style="margin-top:8px;color:#D8D8E8">
           Na tela aparecem somente nome e empresa. No modo oficial, a regra de elegibilidade fica processada internamente no sistema.
+        </div>
+        <div class="notice" style="margin-top:8px;color:#D8D8E8">
+          A participação e a premiação estão sujeitas à verificação de que o participante segue a TechComp ou a HealthComp no Instagram.
         </div>
         <div class="error" id="spinError"></div>
       </section>
@@ -256,9 +369,10 @@ function drawWheel() {
     ctx.translate(center,center);
     ctx.rotate(angle);
 
-    let fontSize = 18;
-    if (n > 18) fontSize = 15;
-    if (n > 30) fontSize = 12;
+    let fontSize = 22;
+    if (n > 12) fontSize = 18;
+    if (n > 20) fontSize = 15;
+    if (n > 32) fontSize = 12;
     if (n > 50) fontSize = 10;
 
     ctx.fillStyle = '#FFFFFF';
@@ -292,20 +406,28 @@ async function api(action, params={}) {
   const key = document.getElementById('adminKey').value.trim();
   if (!key) throw new Error('Informe a chave administrativa.');
 
-  const qs = new URLSearchParams({
-    action,
-    token:key,
-    ...params,
-    _:Date.now().toString()
+  const res = await fetch('/api/sorteio', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    cache:'no-store',
+    body:JSON.stringify({
+      action,
+      token:key,
+      ...params
+    })
   });
 
-  const res = await fetch(API_URL + '?' + qs.toString(), {cache:'no-store'});
-  if (!res.ok) throw new Error('Falha HTTP ' + res.status);
-
-  const data = await res.json();
-  if (!data || data.ok !== true) {
-    throw new Error(data && data.erro ? data.erro : 'Resposta inválida do servidor.');
+  let data = null;
+  try {
+    data = await res.json();
+  } catch (e) {
+    throw new Error('O servidor retornou uma resposta inválida.');
   }
+
+  if (!res.ok || !data || data.ok !== true) {
+    throw new Error(data && data.erro ? data.erro : 'Não foi possível acessar o sorteio.');
+  }
+
   return data;
 }
 
