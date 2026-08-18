@@ -281,6 +281,7 @@ input,select{font-size:16px;padding:14px 14px}
         </div>
 
         <button class="btn danger" id="spinBtn" disabled style="margin-top:14px">Iniciar sorteio</button>
+        <button class="btn secondary" id="resetTestBtn" style="margin-top:9px">Reiniciar teste</button>
         <div class="notice" id="spinNotice">Conecte os participantes antes de iniciar.</div>
         <div class="notice" style="margin-top:8px;color:#D8D8E8">
           Na tela aparecem somente nome e empresa. No modo oficial, a regra de elegibilidade fica processada internamente no sistema.
@@ -612,8 +613,52 @@ async function iniciarSorteio() {
   }
 }
 
+
+async function reiniciarTeste() {
+  if (spinning) return;
+
+  hideErrors();
+
+  const confirmar = window.confirm(
+    'REINICIAR O TESTE?\n\n' +
+    'Isso apagará o vencedor registrado hoje e permitirá realizar o sorteio novamente.\n' +
+    'Os participantes e respostas da calculadora NÃO serão apagados.'
+  );
+
+  if (!confirmar) return;
+
+  try {
+    document.getElementById('resetTestBtn').disabled = true;
+    document.getElementById('spinNotice').textContent = 'Reiniciando teste...';
+
+    const data = await api('admin_reset_test', {
+      confirmacao:'REINICIAR_TESTE'
+    });
+
+    resultadoPublicado = false;
+    document.getElementById('winnerOverlay').classList.remove('show');
+    document.getElementById('hubText').textContent = participantes.length ? 'PRONTO' : 'VAZIO';
+    document.getElementById('drawStatus').textContent =
+      document.getElementById('trainingMode').checked ? 'Treinamento' : 'Aguardando';
+
+    await carregarParticipantes();
+
+    document.getElementById('spinNotice').textContent =
+      document.getElementById('trainingMode').checked
+        ? 'Modo treinamento ativo: o giro não grava resultado na planilha.'
+        : 'Teste reiniciado. Pronto para realizar o sorteio novamente.';
+
+  } catch (err) {
+    showError('spinError', err.message);
+  } finally {
+    document.getElementById('resetTestBtn').disabled = false;
+    updateUI();
+  }
+}
+
 document.getElementById('connectBtn').addEventListener('click',carregarParticipantes);
 document.getElementById('spinBtn').addEventListener('click',iniciarSorteio);
+document.getElementById('resetTestBtn').addEventListener('click',reiniciarTeste);
 document.getElementById('trainingMode').addEventListener('change',updateUI);
 document.getElementById('closeWinner').addEventListener('click',() => {
   document.getElementById('winnerOverlay').classList.remove('show');
