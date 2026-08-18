@@ -406,26 +406,33 @@ async function api(action, params={}) {
   const key = document.getElementById('adminKey').value.trim();
   if (!key) throw new Error('Informe a chave administrativa.');
 
-  const res = await fetch('/api/sorteio', {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    cache:'no-store',
-    body:JSON.stringify({
-      action,
-      token:key,
-      ...params
-    })
+  const qs = new URLSearchParams({
+    action,
+    token:key,
+    ...params,
+    _:Date.now().toString()
+  });
+
+  const res = await fetch('/api/sorteio?' + qs.toString(), {
+    method:'GET',
+    cache:'no-store'
   });
 
   let data = null;
   try {
     data = await res.json();
   } catch (e) {
-    throw new Error('O servidor retornou uma resposta inválida.');
+    throw new Error(
+      'O servidor retornou uma resposta inválida. Verifique se o vercel.json foi publicado junto com o index.html.'
+    );
   }
 
   if (!res.ok || !data || data.ok !== true) {
-    throw new Error(data && data.erro ? data.erro : 'Não foi possível acessar o sorteio.');
+    throw new Error(
+      data && data.erro
+        ? data.erro
+        : 'Não foi possível acessar o Apps Script.'
+    );
   }
 
   return data;
@@ -492,7 +499,7 @@ async function carregarParticipantes() {
   } catch (err) {
     conectado = false;
     participantes = [];
-    showError('connectionError', err.message);
+    showError('connectionError', err.message + ' Confirme que index.html e vercel.json estão no mesmo projeto Vercel.');
     updateUI();
   }
 }
