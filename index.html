@@ -87,7 +87,8 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(97,
 .winner-card::before{content:"";position:absolute;width:420px;height:420px;background:rgba(97,189,83,.18);filter:blur(90px);border-radius:50%;left:50%;top:-280px;transform:translateX(-50%)}
 .winner-label{position:relative;font-family:'Montserrat',sans-serif;color:var(--green2);text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:800}
 .winner-name{position:relative;font-family:'Montserrat',sans-serif;font-size:clamp(36px,7vw,72px);font-weight:900;line-height:1.02;margin:14px 0 8px}
-.winner-company{position:relative;font-size:20px;color:#CFCFE3;margin-bottom:8px}
+.winner-company{position:relative;font-size:20px;color:#CFCFE3;margin-bottom:6px}
+.winner-instagram{position:relative;font-family:'Montserrat',sans-serif;font-size:18px;font-weight:800;color:var(--green2);margin-bottom:10px}
 .winner-meta{position:relative;color:var(--muted);font-size:13px}
 .winner-actions{position:relative;display:flex;justify-content:center;margin-top:26px}
 .error{color:#FFAAA4;font-size:12px;line-height:1.45;margin-top:10px;display:none}
@@ -132,6 +133,7 @@ input,select{font-size:16px;padding:14px 14px}
 .error{font-size:13px}
 .winner-label{font-size:13px}
 .winner-company{font-size:22px}
+.winner-instagram{font-size:19px}
 .winner-meta{font-size:14px}
 
 @media(max-width:700px){
@@ -239,7 +241,7 @@ input,select{font-size:16px;padding:14px 14px}
           <div class="eyebrow">Sorteio TechComp</div>
           <h1>Roleta do evento</h1>
         </div>
-        <p class="stage-note">A roleta exibe somente nome e empresa dos participantes.</p>
+        <p class="stage-note">A roleta reúne todos os inscritos ainda elegíveis, inclusive de dias anteriores. Na roda aparecem somente nome e empresa.</p>
       </div>
 
       <div class="wheel-wrap">
@@ -300,6 +302,7 @@ input,select{font-size:16px;padding:14px 14px}
     <div class="winner-label" id="winnerLabel">Vencedor do sorteio</div>
     <div class="winner-name" id="winnerName">—</div>
     <div class="winner-company" id="winnerCompany"></div>
+    <div class="winner-instagram" id="winnerInstagram"></div>
     <div class="winner-meta" id="winnerMeta"></div>
     <div class="winner-actions">
       <button class="btn primary" id="closeWinner">Fechar resultado</button>
@@ -553,8 +556,15 @@ function mostrarVencedor(winner, treinamento) {
     treinamento ? 'Resultado do treinamento' : 'Vencedor do sorteio';
   document.getElementById('winnerName').textContent = winner.nome || 'Participante';
   document.getElementById('winnerCompany').textContent = winner.empresa || '';
+
+  const instagram = String(winner.instagram || '').trim();
+  document.getElementById('winnerInstagram').textContent =
+    instagram ? (instagram.startsWith('@') ? instagram : '@' + instagram) : '';
+
   document.getElementById('winnerMeta').textContent =
-    treinamento ? 'Simulação — nenhum resultado foi gravado.' : 'Resultado registrado automaticamente.';
+    treinamento
+      ? 'Simulação — nenhum resultado foi gravado.'
+      : 'Resultado registrado automaticamente. Confira o Instagram antes da entrega do prêmio.';
   document.getElementById('winnerOverlay').classList.add('show');
 }
 
@@ -579,7 +589,8 @@ async function iniciarSorteio() {
 
   const confirmar = window.confirm(
     'CONFIRMAR SORTEIO OFICIAL?\n\n' +
-    'Participantes exibidos na roleta: ' + participantes.length + '\n\n' +
+    'Participantes ainda elegíveis no evento: ' + participantes.length + '\n\n' +
+    'Inscritos de dias anteriores continuam concorrendo. Vencedores anteriores ficam de fora.\n\n' +
     'O resultado oficial será registrado automaticamente.'
   );
   if (!confirmar) return;
@@ -599,7 +610,8 @@ async function iniciarSorteio() {
       participantes.push({
         id: winner.id,
         nome: winner.nome,
-        empresa: winner.empresa
+        empresa: winner.empresa,
+        instagram: winner.instagram || ''
       });
       index = participantes.length - 1;
     }
