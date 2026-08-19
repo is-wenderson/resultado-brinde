@@ -289,6 +289,13 @@ input,select{font-size:16px;padding:14px 14px}
 
         <button class="btn danger" id="spinBtn" disabled style="margin-top:14px">Iniciar sorteio</button>
         <button class="btn secondary" id="resetTestBtn" style="margin-top:9px">Reiniciar teste</button>
+
+        <button class="btn reject" id="invalidateWinnerBtn"
+                style="display:none;margin-top:9px;width:100%">
+          <i class="fa-solid fa-user-slash"></i>
+          NÃO SEGUE — REMOVER E LIBERAR NOVO SORTEIO
+        </button>
+
         <div class="notice" id="spinNotice">Conecte os participantes antes de iniciar.</div>
         <div class="notice" style="margin-top:8px;color:#D8D8E8">
           Na tela aparecem somente nome e empresa. No modo oficial, a regra de elegibilidade fica processada internamente no sistema.
@@ -332,6 +339,7 @@ let conectado = false;
 let resultadoPublicado = false;
 let candidatoPendente = false;
 let candidatoAtual = null;
+let ganhadorAtual = null;
 
 const wheel = document.getElementById('wheel');
 const ctx = wheel.getContext('2d');
@@ -480,6 +488,11 @@ function updateUI() {
     !participantes.length ||
     (!treino && (resultadoPublicado || candidatoPendente));
 
+  const invalidarBtn = document.getElementById('invalidateWinnerBtn');
+  invalidarBtn.style.display =
+    (!treino && resultadoPublicado && ganhadorAtual) ? 'block' : 'none';
+  invalidarBtn.disabled = spinning;
+
   if (treino) {
     document.getElementById('drawStatus').textContent = 'Treinamento';
     document.getElementById('spinNotice').textContent =
@@ -514,6 +527,7 @@ async function carregarParticipantes() {
     resultadoPublicado = !!data.resultadoPublicado;
     candidatoPendente = !!data.candidatoPendente;
     candidatoAtual = data.candidatoAtual || null;
+    ganhadorAtual = data.ganhadorAtual || null;
     conectado = true;
 
     sessionStorage.setItem(
@@ -539,6 +553,7 @@ async function carregarParticipantes() {
     participantes = [];
     candidatoPendente = false;
     candidatoAtual = null;
+    ganhadorAtual = null;
     showError(
       'connectionError',
       err.message + ' Confirme que index.html e vercel.json foram publicados juntos.'
@@ -719,6 +734,7 @@ async function confirmarGanhador() {
 
     resultadoPublicado = true;
     candidatoPendente = false;
+    ganhadorAtual = data.vencedor || candidatoAtual;
     candidatoAtual = null;
 
     document.getElementById('winnerOverlay').classList.remove('show');
@@ -744,9 +760,9 @@ async function refazerSorteio() {
   const nome = candidatoAtual.nome || 'participante';
 
   const confirmar = window.confirm(
-    'DESCLASSIFICAR E SORTEAR NOVAMENTE?\n\n' +
-    nome + ' será removido dos próximos giros porque não cumpriu o requisito do Instagram.\n\n' +
-    'O nome também será removido do acompanhamento e um novo participante será sorteado.'
+    'REMOVER PARTICIPANTE?\n\n' +
+    nome + ' será excluído dos próximos giros porque não cumpriu o requisito do Instagram.\n\n' +
+    'O resultado será apagado e o botão INICIAR SORTEIO será liberado novamente.'
   );
 
   if (!confirmar) return;
@@ -755,48 +771,27 @@ async function refazerSorteio() {
     document.getElementById('confirmWinnerBtn').disabled = true;
     document.getElementById('rerollBtn').disabled = true;
     document.getElementById('spinNotice').textContent =
-      'Removendo participante e preparando novo sorteio...';
+      'Removendo participante...';
 
     const data = await api('admin_refazer_sorteio', {
       confirmacao: 'DESCLASSIFICAR_E_SORTAR_NOVAMENTE'
     });
 
-    const excluidoId = String(data.excluidoId || '');
-    participantes = participantes.filter(
-      p => String(p.id) !== excluidoId
-    );
-
     resultadoPublicado = false;
     candidatoPendente = false;
     candidatoAtual = null;
+    ganhadorAtual = null;
 
     document.getElementById('winnerOverlay').classList.remove('show');
 
-    if (!data.novoSorteio || !data.vencedor) {
-      await carregarParticipantes();
-      document.getElementById('spinNotice').textContent =
-        data.mensagem || 'Participante removido. Não há outro elegível.';
-      return;
-    }
+    await carregarParticipantes();
 
-    const winner = data.vencedor;
-    candidatoAtual = winner;
+    document.getElementById('hubText').textContent =
+      participantes.length ? 'PRONTO' : 'VAZIO';
 
-    let index = participantes.findIndex(
-      p => String(p.id) === String(winner.id)
-    );
-
-    if (index < 0) {
-      participantes.push({
-        id: winner.id,
-        nome: winner.nome,
-        empresa: winner.empresa
-      });
-      index = participantes.length - 1;
-    }
-
-    updateUI();
-    animateToIndex(index, winner, false);
+    document.getElementById('drawStatus').textContent = 'Aguardando';
+    document.getElementById('spinNotice').textContent =
+      'Participante removido. Novo sorteio liberado.';
 
   } catch (err) {
     showError('spinError', err.message);
@@ -804,8 +799,59 @@ async function refazerSorteio() {
   } finally {
     document.getElementById('confirmWinnerBtn').disabled = false;
     document.getElementById('rerollBtn').disabled = false;
+    updateUI();
   }
 }
+
+async function invalidarGanhadorPublicado() {
+  if (spinning || !resultadoPublicado || !ganhadorAtual) return;
+
+  const nome = ganhadorAtual.nome || 'ganhador';
+
+  const confirmar = window.confirm(
+    'REMOVER GANHADOR PUBLICADO?\n\n' +
+    nome + ' será excluído porque não segue TechComp nem HealthComp no Instagram.\n\n' +
+    'Isto irá:\n' +
+    '• apagar nome, empresa e Instagram da página de acompanhamento;\n' +
+    '• remover este participante dos próximos giros;\n' +
+    '• liberar imediatamente um novo sorteio.\n\n' +
+    'Deseja continuar?'
+  );
+
+  if (!confirmar) return;
+
+  try {
+    const btn = document.getElementById('invalidateWinnerBtn');
+    btn.disabled = true;
+    document.getElementById('spinNotice').textContent =
+      'Apagando resultado e removendo ganhador...';
+
+    const data = await api('admin_invalidar_ganhador', {
+      confirmacao: 'INVALIDAR_GANHADOR_PUBLICADO'
+    });
+
+    resultadoPublicado = false;
+    candidatoPendente = false;
+    candidatoAtual = null;
+    ganhadorAtual = null;
+
+    await carregarParticipantes();
+
+    document.getElementById('hubText').textContent =
+      participantes.length ? 'PRONTO' : 'VAZIO';
+
+    document.getElementById('drawStatus').textContent = 'Aguardando';
+    document.getElementById('spinNotice').textContent =
+      'Ganhador removido. Resultado público apagado. Novo sorteio liberado.';
+
+  } catch (err) {
+    showError('spinError', err.message);
+  } finally {
+    document.getElementById('invalidateWinnerBtn').disabled = false;
+    updateUI();
+  }
+}
+
 
 
 async function reiniciarTeste() {
@@ -832,6 +878,7 @@ async function reiniciarTeste() {
     resultadoPublicado = false;
     candidatoPendente = false;
     candidatoAtual = null;
+    ganhadorAtual = null;
     document.getElementById('winnerOverlay').classList.remove('show');
     document.getElementById('hubText').textContent = participantes.length ? 'PRONTO' : 'VAZIO';
     document.getElementById('drawStatus').textContent =
@@ -856,6 +903,7 @@ document.getElementById('connectBtn').addEventListener('click',carregarParticipa
 document.getElementById('spinBtn').addEventListener('click',iniciarSorteio);
 document.getElementById('confirmWinnerBtn').addEventListener('click',confirmarGanhador);
 document.getElementById('rerollBtn').addEventListener('click',refazerSorteio);
+document.getElementById('invalidateWinnerBtn').addEventListener('click',invalidarGanhadorPublicado);
 document.getElementById('resetTestBtn').addEventListener('click',reiniciarTeste);
 document.getElementById('trainingMode').addEventListener('change',updateUI);
 document.getElementById('closeWinner').addEventListener('click',() => {
