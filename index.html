@@ -499,11 +499,14 @@ async function carregarParticipantes() {
 
     sessionStorage.setItem('techcomp_admin_key', document.getElementById('adminKey').value.trim());
     document.getElementById('hubText').textContent = participantes.length ? 'PRONTO' : 'VAZIO';
+    document.getElementById('spinNotice').textContent = participantes.length
+      ? participantes.length + ' participante(s) carregado(s) da base acumulada.'
+      : 'A API respondeu, mas não retornou participantes. Confira a aba Respostas.';
     updateUI();
   } catch (err) {
     conectado = false;
     participantes = [];
-    showError('connectionError', err.message + ' Confirme que index.html e vercel.json estão no mesmo projeto Vercel.');
+    showError('connectionError', err.message + ' Confirme que index.html e vercel.json foram publicados juntos.');
     updateUI();
   }
 }
