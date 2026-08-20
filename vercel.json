@@ -1,8 +1,12 @@
 {
   "rewrites": [
     {
+      "source": "/api/evento",
+      "destination": "https://script.google.com/macros/s/AKfycbwggSxmdazf51DYStHDcaBap0Xfvhjo9qyNawDP03dxXKjaUsZsWYA7oERthX-HMMc/exec"
+    },
+    {
       "source": "/api/sorteio",
-      "destination": "https://script.google.com/macros/s/AKfycbw93xpXVLJaRhdqYeB78ssVkA6lXPJ537xV7Om6bIDkom_h7diJQmZGGv679kXnqUh6ng/exec"
+      "destination": "https://script.google.com/macros/s/AKfycbwggSxmdazf51DYStHDcaBap0Xfvhjo9qyNawDP03dxXKjaUsZsWYA7oERthX-HMMc/exec"
     }
   ],
   "headers": [
