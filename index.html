@@ -246,7 +246,7 @@ input,select{font-size:16px;padding:14px 14px}
           <div class="eyebrow">Sorteio TechComp</div>
           <h1>Roleta do evento</h1>
         </div>
-        <p class="stage-note">A roleta reúne todos os inscritos ainda elegíveis, inclusive de dias anteriores. Na roda aparecem somente nome e empresa.</p>
+        <p class="stage-note">A roleta reúne os participantes cadastrados e disponíveis para o sorteio. Na roda aparecem somente nome e empresa.</p>
       </div>
 
       <div class="wheel-wrap">
@@ -279,7 +279,7 @@ input,select{font-size:16px;padding:14px 14px}
         <div class="mode-box">
           <div>
             <b style="font-size:13px">Modo treinamento</b>
-            <p>Testa a roleta sem registrar nenhum vencedor.</p>
+            <p>Testa a roleta com qualquer participante, sem registrar vencedor.</p>
           </div>
           <label class="switch">
             <input type="checkbox" id="trainingMode">
@@ -296,9 +296,12 @@ input,select{font-size:16px;padding:14px 14px}
           NÃO SEGUE — REMOVER E LIBERAR NOVO SORTEIO
         </button>
 
-        <div class="notice" id="spinNotice">Conecte os participantes antes de iniciar.</div>
+        <div class="notice" id="spinNotice">Conecte os participantes para carregar a roleta.</div>
+        <div class="notice" style="margin-top:8px">
+          O sorteio oficial é processado automaticamente pelo sistema entre os participantes elegíveis.
+        </div>
         <div class="notice" style="margin-top:8px;color:#D8D8E8">
-          Na tela aparecem somente nome e empresa. No modo oficial, a regra de elegibilidade fica processada internamente no sistema.
+          Na tela aparecem somente nome e empresa. No modo oficial, o sistema seleciona automaticamente um participante elegível. Na roda aparecem somente nome e empresa.
         </div>
         <div class="notice" style="margin-top:8px;color:#D8D8E8">
           A participação e a premiação estão sujeitas à verificação de que o participante segue a TechComp ou a HealthComp no Instagram.
@@ -512,7 +515,7 @@ function updateUI() {
   } else {
     document.getElementById('drawStatus').textContent = 'Aguardando';
     document.getElementById('spinNotice').textContent =
-      'Conecte os participantes antes de iniciar.';
+      'Conecte os participantes para carregar a roleta.';
   }
 
   drawWheel();
@@ -673,6 +676,7 @@ async function iniciarSorteio() {
     'CONFIRMAR SORTEIO OFICIAL?\n\n' +
     'Participantes ainda elegíveis no evento: ' + participantes.length + '\n\n' +
     'Inscritos de dias anteriores continuam concorrendo. Vencedores anteriores ficam de fora.\n\n' +
+    '' +
     'O participante sorteado ficará aguardando validação do Instagram.\n' +
     'O resultado só será publicado depois que você confirmar o ganhador.'
   );
